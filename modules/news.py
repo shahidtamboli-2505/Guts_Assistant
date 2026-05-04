@@ -3,19 +3,27 @@ import time
 from core.voice import speak
 
 def get_news():
-    API_KEY = "YOUR NEW API"  # Replace with your key
-    url = f"YOUR NEW API URL"
+    API_KEY = "02ad38fb04d74b74a8148083f1d9847b"
+    url = f"https://newsapi.org/v2/top-headlines?country=in&pageSize=5&apiKey={API_KEY}"
 
     try:
-        response = requests.get(url)
-        news_data = response.json()
-        articles = news_data.get("articles", [])
-        if not articles:
-            speak("Sorry, I couldn't fetch the news.")
+        r = requests.get(url, timeout=8)
+        data = r.json()
+
+        if r.status_code != 200:
+            speak(f"News error: {data.get('message', 'Unknown error')}")
             return
-        speak("Here are the top news headlines:")
-        for i, article in enumerate(articles[:5], 1):
-            speak(f"{i}. {article['title']}")
-            time.sleep(1)
+
+        articles = data.get("articles", [])
+        if not articles:
+            speak("No headlines found.")
+            return
+
+        speak("Top headlines:")
+        for i, a in enumerate(articles, 1):
+            title = a.get("title") or "No title"
+            speak(f"{i}. {title}")
+            time.sleep(0.7)
+
     except Exception:
         speak("There was an error retrieving the news.")
