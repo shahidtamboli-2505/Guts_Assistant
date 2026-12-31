@@ -1,18 +1,23 @@
-import pyautogui
-from core.voice import speak
+"""Volume control via Windows media keys (works without pycaw)."""
+try:
+    import pyautogui
+    _HAS = True
+except Exception:
+    _HAS = False
 
-def volume_up(steps: int = 8):
-    steps = max(1, int(steps))
+def volume_up(steps: int = 5) -> str:
+    if not _HAS: return "pyautogui missing."
     for _ in range(steps):
         pyautogui.press("volumeup")
-    speak("Volume increased.")
+    return "Volume up, sir."
 
-def volume_down(steps: int = 8):
-    steps = max(1, int(steps))
+def volume_down(steps: int = 5) -> str:
+    if not _HAS: return "pyautogui missing."
     for _ in range(steps):
         pyautogui.press("volumedown")
-    speak("Volume decreased.")
+    return "Volume down, sir."
 
-def volume_mute():
+def volume_mute() -> str:
+    if not _HAS: return "pyautogui missing."
     pyautogui.press("volumemute")
-    speak("Mute toggled.")
+    return "Mute toggled, sir."

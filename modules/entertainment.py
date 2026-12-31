@@ -1,29 +1,21 @@
-import webbrowser
 import pyjokes
-import pyttsx3
-import pywhatkit
-from core.voice import speak
-from core.listen import get_input
-engine = pyttsx3.init()
+try:
+    import pywhatkit as pwk
+    _HAS_PWK = True
+except Exception:
+    _HAS_PWK = False
 
-def tell_joke():
-    return pyjokes.get_joke()
-
-def open_website(command, mode):
-    if "youtube" in command:
-        webbrowser.open("https://www.youtube.com")
-    elif "google" in command:
-        webbrowser.open("https://www.google.com")
-    else:
-        speak("Which website?")
-        site = get_input(mode)
-        engine.say(f'Opening {site}')
-        webbrowser.open(f"https://{site}.com")
-
-def play_song(command):
+def tell_joke() -> str:
     try:
-        song = command.split("play")[1].split("song")[0].strip().strip('"')
-        speak(f"Playing {song} on Spotify.")
-        pywhatkit.playonyt(song + " song spotify")
-    except:
-        speak("Couldn't find the song name.")
+        return pyjokes.get_joke()
+    except Exception:
+        return "My joke generator just failed, sir."
+
+def play_song(song: str) -> str:
+    if not _HAS_PWK:
+        return "pywhatkit is not installed, sir."
+    try:
+        pwk.playonyt(song)
+        return f"Playing {song} on YouTube, sir."
+    except Exception as e:
+        return f"I couldn't play that, sir: {e}"

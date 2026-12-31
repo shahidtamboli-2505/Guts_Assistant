@@ -1,29 +1,20 @@
 import requests
-import time
-from core.voice import speak
+from config import NEWSAPI_KEY
 
-def get_news():
-    API_KEY = "02ad38fb04d74b74a8148083f1d9847b"
-    url = f"https://newsapi.org/v2/top-headlines?country=in&pageSize=5&apiKey={API_KEY}"
 
+def get_news(country: str = "in", limit: int = 5, topic: str = "") -> list[str]:
+    if not NEWSAPI_KEY:
+        return []
     try:
-        r = requests.get(url, timeout=8)
-        data = r.json()
-
-        if r.status_code != 200:
-            speak(f"News error: {data.get('message', 'Unknown error')}")
-            return
-
-        articles = data.get("articles", [])
-        if not articles:
-            speak("No headlines found.")
-            return
-
-        speak("Top headlines:")
-        for i, a in enumerate(articles, 1):
-            title = a.get("title") or "No title"
-            speak(f"{i}. {title}")
-            time.sleep(0.7)
-
-    except Exception:
-        speak("There was an error retrieving the news.")
+        params = {"pageSize": limit, "apiKey": NEWSAPI_KEY}
+        if topic:
+            url = "https://newsapi.org/v2/everything"
+            params.update(q=topic, sortBy="publishedAt", language="en")
+        else:
+            url = "https://newsapi.org/v2/top-headlines"
+            params.update(country=country)
+        data = requests.get(url, params=params, timeout=10).json()
+        return [a["title"] for a in data.get("articles", []) if a.get("title")][:limit]
+    except Exception as e:
+        print(f"[news] error: {e}")
+        return []

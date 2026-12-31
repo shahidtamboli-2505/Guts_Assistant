@@ -1,19 +1,17 @@
-import pyautogui
-from core.voice import speak
+try:
+    import pyautogui
+    _HAS = True
+except Exception:
+    _HAS = False
 
-def pause_play():
-    pyautogui.press("playpause")
-    speak("Toggled play pause.")
+def pause_play() -> str:
+    if not _HAS: return "pyautogui missing."
+    pyautogui.press("playpause"); return "Done, sir."
 
-def next_track():
-    pyautogui.press("nexttrack")
-    speak("Next.")
+def next_track() -> str:
+    if not _HAS: return "pyautogui missing."
+    pyautogui.press("nexttrack"); return "Next track, sir."
 
-def prev_track():
-    pyautogui.press("prevtrack")
-    speak("Previous.")
-
-def stop_media():
-    # Many keyboards don't have stop; playpause twice works often
-    pyautogui.press("playpause")
-    speak("Stopped.")
+def prev_track() -> str:
+    if not _HAS: return "pyautogui missing."
+    pyautogui.press("prevtrack"); return "Previous track, sir."

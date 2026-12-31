@@ -1,0 +1,19 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:14px/1.45 "Segoe UI",sans-serif;color:#ebf2ff}
+body{margin:0;padding:14px;min-height:100vh;background:radial-gradient(ellipse at 0 0,#1e3357,transparent 75%),#090d18;
+  display:grid;grid-template-rows:auto minmax(44px,1fr) auto auto;gap:10px}
+header,form,nav{display:flex;align-items:center;gap:8px}
+header{font-size:12px;font-weight:600;letter-spacing:.04em;color:#bedaff}
+header img{height:29px;width:20px;object-fit:contain;mix-blend-mode:screen}
+header strong{font-size:15px;color:white;margin-right:auto}
+#light{height:8px;width:8px;border-radius:50%;background:#75829b}
+.live #light{background:#87f2cb;box-shadow:0 0 10px #87f2cb}
+#answer{overflow:auto;max-height:max(52px,calc(100vh - 156px));white-space:pre-wrap;overflow-wrap:anywhere}
+nav[hidden]{display:none}
+button,input{font:inherit;color:inherit;border-radius:13px;padding:8px 11px;background:#1c2a42;border:1px solid #ffffff28}
+input{width:0;flex:1;background:#080d1888}
+button{font-weight:600;cursor:pointer}
+#talk,#yes,form button[type=submit]{background:#b0d4ff;color:#0b172a}
+#halt{background:#422533;color:#ffd1d8}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:2px solid white;outline-offset:2px}

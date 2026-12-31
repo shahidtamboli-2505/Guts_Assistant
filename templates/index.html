@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GUTS</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='guts.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-stt-lang="{{ stt_lang }}">
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <filter id="symbol-ink" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0 0 0 0 .92  0 0 0 0 .96  0 0 0 0 1  .3 .6 .1 0 0"/>
+  </filter>
+</svg>
+<div class="backdrop"></div>
+<!-- ============ Top bar ============ -->
+<header class="topbar">
+  <div class="brand">
+    <span class="emblem brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">Guts</span>
+  </div>
+
+  <div class="status" id="status" role="status" aria-atomic="true">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">Connecting…</span>
+  </div>
+
+  <div class="top-actions">
+    <button class="icon-btn" id="floatBtn" hidden title="Open floating Guts window" aria-label="Open floating Guts window" aria-pressed="false"><i data-icon="float"></i></button>
+    <button class="icon-btn" id="voiceBtn" title="Read chat replies aloud. Voice conversations and reminders still speak." aria-label="Read chat replies aloud" aria-pressed="false"><i data-icon="volume"></i><span id="replyMode">Chat audio</span></button>
+    <button class="icon-btn" id="newChatBtn" title="Clear chat history" aria-label="Clear chat history"><i data-icon="plus"></i></button>
+    <button class="icon-btn" id="drawerBtn" aria-label="Open controls" aria-haspopup="dialog" aria-keyshortcuts="Control+." title="Controls (Ctrl+.)"><i data-icon="grid"></i></button>
+  </div>
+</header>
+
+<!-- ============ Main ============ -->
+<main class="stage" id="stage">
+  <section class="hero" id="hero">
+    <div class="reactor" id="reactor" aria-hidden="true">
+      <svg viewBox="-125 -125 250 250">
+        <defs>
+          <linearGradient id="sky" x2="1" y2="1">
+            <stop stop-color="#9ffff3"/><stop offset=".44" stop-color="#79baff"/>
+            <stop offset=".74" stop-color="#9f87ff"/><stop offset="1" stop-color="#edaaff"/>
+          </linearGradient>
+        </defs>
+        <g id="orbit" fill="none" stroke="url(#sky)"></g>
+      </svg>
+      <span class="emblem signal" aria-hidden="true"></span>
+    </div>
+    <div class="hero-text">
+      <h1 id="greeting">Assalam walaikum, {{ user_name }}.</h1>
+      <p class="sub" id="heroSub">Connecting to Guts&hellip;</p>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip" data-basic hidden data-cmd="time"><i data-icon="clock"></i>Time and date</button>
+      <button class="chip" data-basic hidden data-cmd="list reminders"><i data-icon="grid"></i>My reminders</button>
+      <button class="chip" data-basic hidden data-cmd="tell me a joke"><i data-icon="smile"></i>Tell a joke</button>
+      <button class="chip" data-basic hidden data-cmd="news"><i data-icon="news"></i>Headlines</button>
+      <button class="chip" data-model data-cmd="Open YouTube, search for lofi music and play the first video"><i data-icon="play"></i>Play lofi on YouTube</button>
+      <button class="chip" data-cmd="What is on my screen right now?"><i data-icon="camera"></i>Read my screen</button>
+      <button class="chip" data-model data-cmd="Help me plan my day"><i data-icon="clock"></i>Plan my day</button>
+      <button class="chip" data-cmd="weather in {{ default_city or 'Pune' }}"><i data-icon="cloud"></i>Weather</button>
+      <button class="chip" data-model data-cmd="Make an 8 slide presentation on Agentic AI"><i data-icon="slides"></i>Presentation</button>
+      <button class="chip" data-model data-cmd="What is the latest tech news?"><i data-icon="news"></i>Tech news</button>
+      <button class="chip" data-cmd="remind me to drink water in 30 minutes"><i data-icon="clock"></i>Reminder</button>
+    </div>
+  </section>
+
+  <section class="chat" id="chat" role="log" tabindex="0" aria-label="Conversation"></section>
+
+  <section id="voiceDraft" class="voice-draft" hidden aria-label="Unfinished voice command">
+    <span id="voiceGuide" hidden></span>
+    <p id="voiceWords" aria-live="polite"></p>
+    <div id="reviewLocal" hidden><button id="voiceDiscard" class="btn ghost">Discard</button>
+    <button id="voiceFinish" class="btn">Use transcript</button></div>
+  </section>
+  <div class="details"><span id="wakeInfo" role="status"></span><span id="modelInfo"></span></div>
+  <form class="composer" id="composer" autocomplete="off">
+    <button type="button" class="mic" id="micBtn" aria-pressed="false" aria-keyshortcuts="Alt+M" title="Browser microphone (Alt+M)"><i data-icon="mic"></i></button>
+    <input id="input" type="text" placeholder="Tell Guts what to do…" aria-label="Message Guts" aria-keyshortcuts="/" />
+    <button type="button" id="refineBtn" class="icon-btn" aria-label="Improve prompt for review" title="Improve prompt for review (Ctrl+Enter)" aria-keyshortcuts="Control+Enter"><i data-icon="spark"></i></button>
+    <button type="submit" class="send" id="sendBtn" title="Send" aria-label="Send"><i data-icon="send"></i></button>
+    <button type="button" class="stop" id="stopBtn" title="Stop conversation, speech and desktop work (Esc)" aria-keyshortcuts="Escape"><i data-icon="stop"></i><span>Stop</span></button>
+  </form>
+  <div class="hint"><kbd>/</kbd> Focus &nbsp; <kbd>Enter</kbd> Send &nbsp; <span id="micHint"><kbd>Alt M</kbd> Talk &nbsp; </span><kbd>Ctrl Enter</kbd> Refine &nbsp; <kbd>Ctrl .</kbd> Controls &nbsp; <kbd>Esc</kbd> Stop</div>
+</main>
+
+<!-- ============ Drawer ============ -->
+<dialog class="drawer" id="drawer" aria-label="Assistant controls">
+  <div class="drawer-head">
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="controls">Controls</button>
+      <button class="tab" data-tab="files">Files <span class="count" id="filesCount"></span></button>
+      <button class="tab" data-tab="reminders">Reminders <span class="count" id="remCount"></span></button>
+      <button class="tab" data-tab="memory">Memory</button>
+    </nav>
+    <button class="icon-btn small" id="drawerClose" title="Close"><i data-icon="x"></i></button>
+  </div>
+
+  <div class="drawer-body">
+    <!-- Controls -->
+    <div class="pane active" data-pane="controls">
+      <h4>Voice</h4>
+      <p class="muted small">Talk uses your desktop microphone and Google transcription. Pause after a complete request. Say &ldquo;start over&rdquo; to clear your words or &ldquo;Guts, go ahead&rdquo; to skip the wait. Each reply is spoken aloud. Say &ldquo;stop listening&rdquo; between turns or press Stop.</p>
+      <label class="voice-choice"><input id="patientMode" type="checkbox"> Wait for &ldquo;Guts, go ahead&rdquo; before acting</label>
+      <div class="voice-options">
+        <button class="btn" id="wakeBtn">Start wake word</button>
+        <button class="btn" id="dictateBtn">Dictate once</button>
+        <button class="btn danger" id="drawerStop">Stop</button>
+      </div>
+      <label class="voice-choice" id="voiceChoice" hidden>Speaking voice
+        <select id="voicePreset">
+          <option value="configured">Configured voice</option>
+          <option value="warm">Jenny &middot; Warm</option>
+          <option value="india">Neerja &middot; Indian English</option>
+          <option value="deep">Guy &middot; Deep</option>
+          <option value="classic">Prabhat &middot; Classic</option>
+        </select>
+      </label>
+      <p class="muted small">For WhatsApp, say &ldquo;Send a WhatsApp message to Aditya saying hello.&rdquo; Say yes to send or no to keep the draft.</p>
+      <h4>Research and memory</h4>
+      <p id="workSummary" role="status" hidden></p>
+      <div class="tiles wide">
+        <button class="tile" data-fill="Find research papers on "><i data-icon="news"></i>Find papers</button>
+        <button class="tile" data-fill="Continue research"><i data-icon="play"></i>Resume research</button>
+        <button class="tile" data-fill="Recall "><i data-icon="clock"></i>Recall a topic</button>
+        <button class="tile" data-fill="Task status"><i data-icon="grid"></i>Task status</button>
+      </div>
+      <h4>Quick</h4>
+      <div class="tiles">
+        <button class="tile" data-tool="get_time_date"><i data-icon="clock"></i><span>Time</span></button>
+        <button class="tile" data-tool="get_weather" data-args='{"city":"{{ default_city or 'Pune' }}"}'><i data-icon="cloud"></i><span>Weather</span></button>
+        <button class="tile" data-tool="get_news"><i data-icon="news"></i><span>News</span></button>
+        <button class="tile" data-tool="get_location"><i data-icon="pin"></i><span>Location</span></button>
+        <button class="tile" data-tool="screenshot"><i data-icon="camera"></i><span>Screenshot</span></button>
+        <button class="tile" data-tool="tell_joke"><i data-icon="smile"></i><span>Joke</span></button>
+      </div>
+
+      <h4>Media</h4>
+      <div class="tiles">
+        <button class="tile" data-tool="volume" data-args='{"action":"down"}'><i data-icon="vol-down"></i><span>Vol −</span></button>
+        <button class="tile" data-tool="volume" data-args='{"action":"mute"}'><i data-icon="mute"></i><span>Mute</span></button>
+        <button class="tile" data-tool="volume" data-args='{"action":"up"}'><i data-icon="vol-up"></i><span>Vol +</span></button>
+        <button class="tile" data-tool="media" data-args='{"action":"play_pause"}'><i data-icon="play"></i><span>Play/Pause</span></button>
+        <button class="tile" data-tool="media" data-args='{"action":"previous"}'><i data-icon="prev"></i><span>Previous</span></button>
+        <button class="tile" data-tool="media" data-args='{"action":"next"}'><i data-icon="next"></i><span>Next</span></button>
+      </div>
+
+      <h4>Open</h4>
+      <div class="tiles">
+        <button class="tile" data-tool="open_app" data-args='{"app":"chrome"}'><i data-icon="globe"></i><span>Chrome</span></button>
+        <button class="tile" data-tool="open_app" data-args='{"app":"vscode"}'><i data-icon="code"></i><span>VS Code</span></button>
+        <button class="tile" data-tool="open_app" data-args='{"app":"word"}'><i data-icon="doc"></i><span>Word</span></button>
+        <button class="tile" data-tool="open_website" data-args='{"site":"youtube"}'><i data-icon="play"></i><span>YouTube</span></button>
+        <button class="tile" data-tool="open_website" data-args='{"site":"github"}'><i data-icon="branch"></i><span>GitHub</span></button>
+        <button class="tile" data-tool="open_website" data-args='{"site":"gmail"}'><i data-icon="mail"></i><span>Gmail</span></button>
+      </div>
+
+      <h4>Create</h4>
+      <div class="tiles wide">
+        <button class="tile" data-fill="Make an 8 slide presentation on "><i data-icon="slides"></i><span>Presentation</span></button>
+        <button class="tile" data-fill="Write a Word document on "><i data-icon="doc"></i><span>Word document</span></button>
+        <button class="tile" data-fill="Generate an image of "><i data-icon="image"></i><span>Image</span></button>
+        <button class="tile" data-fill="Type this in Word: "><i data-icon="type"></i><span>Type in Word</span></button>
+      </div>
+
+      <h4>System</h4>
+      <div class="tiles">
+        <button class="tile" data-tool="lock_pc"><i data-icon="lock"></i><span>Lock</span></button>
+        <button class="tile warn" data-tool="power" data-args='{"action":"sleep"}'><i data-icon="moon"></i><span>Sleep</span></button>
+        <button class="tile warn" data-tool="power" data-args='{"action":"restart"}'><i data-icon="refresh"></i><span>Restart</span></button>
+        <button class="tile danger" data-tool="power" data-args='{"action":"shutdown"}'><i data-icon="power"></i><span>Shutdown</span></button>
+        <button class="tile" data-tool="cancel_shutdown"><i data-icon="x"></i><span>Cancel</span></button>
+      </div>
+    </div>
+
+    <!-- Files -->
+    <div class="pane" data-pane="files">
+      <ul class="list" id="filesList"></ul>
+    </div>
+
+    <!-- Reminders -->
+    <div class="pane" data-pane="reminders">
+      <form class="mini-form" id="remForm">
+        <input id="remTask" aria-label="Reminder text" placeholder="What should I remind you about?" required>
+        <input id="remMins" type="number" min="1" value="15" title="Minutes" aria-label="Minutes from now">
+        <button class="btn" type="submit">Set</button>
+      </form>
+      <button class="btn" hidden id="notifications">Enable browser notifications</button>
+      <ul class="list" id="remList"></ul>
+    </div>
+
+    <!-- Memory -->
+    <div class="pane" data-pane="memory">
+      <p class="muted small">Guts keeps these facts in every chat. Say: "remember that my exam date is 12 Dec".</p>
+      <ul class="list" id="memList"></ul>
+    </div>
+  </div>
+</dialog>
+
+<div class="toasts" id="toasts" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

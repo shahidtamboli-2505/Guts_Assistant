@@ -1,20 +1,32 @@
-import subprocess
-from core.voice import speak
+"""Screen brightness via WMI (Windows only)."""
+try:
+    import screen_brightness_control as sbc
+    _HAS = True
+except Exception:
+    _HAS = False
 
-def set_brightness(percent: int):
+def set_brightness(level: int) -> str:
+    if not _HAS:
+        return "Brightness control needs: pip install screen-brightness-control"
     try:
-        p = max(0, min(100, int(percent)))
-        cmd = (
-            "(Get-WmiObject -Namespace root/WMI -Class WmiMonitorBrightnessMethods)"
-            f".WmiSetBrightness(1,{p})"
-        )
-        subprocess.run(["powershell", "-Command", cmd], capture_output=True, text=True)
-        speak(f"Brightness set to {p} percent.")
-    except Exception:
-        speak("I couldn't change brightness.")
+        level = max(0, min(100, int(level)))
+        sbc.set_brightness(level)
+        return f"Brightness set to {level} percent, sir."
+    except Exception as e:
+        return f"Brightness error: {e}"
 
-def brightness_up(step: int = 10):
-    set_brightness(70)
+def brightness_up(step: int = 10) -> str:
+    if not _HAS: return "screen-brightness-control missing."
+    try:
+        cur = sbc.get_brightness(display=0)[0]
+        return set_brightness(cur + step)
+    except Exception as e:
+        return f"Brightness error: {e}"
 
-def brightness_down(step: int = 10):
-    set_brightness(30)
+def brightness_down(step: int = 10) -> str:
+    if not _HAS: return "screen-brightness-control missing."
+    try:
+        cur = sbc.get_brightness(display=0)[0]
+        return set_brightness(cur - step)
+    except Exception as e:
+        return f"Brightness error: {e}"

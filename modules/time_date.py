@@ -1,7 +1,13 @@
-import datetime
+from datetime import datetime
+import pytz
 
-def get_time():
-    return datetime.datetime.now().strftime("%I:%M %p")
+_TZ = pytz.timezone("Asia/Kolkata")
 
-def get_date():
-    return datetime.datetime.now().strftime("%A, %B %d, %Y")
+def get_time() -> str:
+    return datetime.now(_TZ).strftime("%I:%M %p")
+
+def get_date() -> str:
+    return datetime.now(_TZ).strftime("%A, %d %B %Y")
+
+def get_full() -> str:
+    return datetime.now(_TZ).strftime("%A, %d %B %Y — %I:%M %p")

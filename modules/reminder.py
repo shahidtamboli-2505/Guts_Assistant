@@ -1,58 +1,89 @@
-import time
-from plyer import notification
-from core.voice import speak
+"""Reminders: persisted to JSON, checked by a background ticker."""
 import json
 import os
+import threading
+import time
 
-REMINDER_FILE = "reminders.json"
+try:
+    from plyer import notification
+    _HAS_PLYER = True
+except Exception:
+    _HAS_PLYER = False
 
-def load_reminders():
-    global reminders
-    if os.path.exists(REMINDER_FILE):
-        with open(REMINDER_FILE, "r") as file:
-            reminders_data = json.load(file)
-            reminders = [tuple(r) for r in reminders_data]  # Convert each list to tuple
-    else:
-        reminders = []
+from config import REMINDERS_FILE
 
-def save_reminders():
-    with open(REMINDER_FILE, "w") as file:
-        json.dump(reminders, file)
+_lock = threading.Lock()
+_reminders: list[list] = []          # [task, due_epoch]
+
+
+def _load():
+    global _reminders
+    try:
+        with open(REMINDERS_FILE, "r", encoding="utf-8") as f:
+            _reminders = [list(r) for r in json.load(f)]
+    except Exception:
+        _reminders = []
+
+
+def _save():
+    with open(REMINDERS_FILE, "w", encoding="utf-8") as f:
+        json.dump(_reminders, f)
+
 
 def init_reminders():
-    load_reminders()
-
-def set_reminder(task, delay_sec):
-    reminders.append((task, time.time() + delay_sec))
-    save_reminders()
-    speak(f"Reminder set for {task} in {delay_sec // 60} minutes.")
-
-def check_reminders():
-    current = time.time()
-    for r in reminders[:]:
-        task, alert_time = r
-        if current >= alert_time:
-            notification.notify(title="Reminder", message=task, timeout=10)
-            speak(f"Reminder: {task}")
-            reminders.remove(r)
-            save_reminders()
+    with _lock:
+        _load()
 
 
-# reminders = []
+def _human(seconds: int) -> str:
+    if seconds < 60:
+        return f"{seconds} second" + ("s" if seconds != 1 else "")
+    mins = round(seconds / 60)
+    if mins < 60:
+        return f"{mins} minute" + ("s" if mins != 1 else "")
+    hours, mins = divmod(mins, 60)
+    return f"{hours} hour" + ("s" if hours != 1 else "") + (f" {mins} min" if mins else "")
 
-# def init_reminders():
-#     global reminders
-#     reminders = []
 
-# def set_reminder(task, delay_sec):
-#     reminders.append((task, time.time() + delay_sec))
-#     speak(f"Reminder set for {task} in {delay_sec // 60} minutes.")
+def set_reminder(task: str, delay_sec: int) -> str:
+    delay_sec = max(1, int(delay_sec))
+    with _lock:
+        _reminders.append([task.strip(), time.time() + delay_sec])
+        _save()
+    return f"Sure, sir. I'll remind you to {task.strip()} in {_human(delay_sec)}."
 
-# def check_reminders():
-#     current = time.time()
-#     for r in reminders[:]:
-#         task, alert_time = r
-#         if current >= alert_time:
-#             notification.notify(title="Reminder", message=task, timeout=10)
-#             speak(f"Reminder: {task}")
-#             reminders.remove(r)
+
+def check_reminders() -> list[str]:
+    """Return tasks that are due and remove them."""
+    now = time.time()
+    with _lock:
+        due = [r for r in _reminders if now >= r[1]]
+        if not due:
+            return []
+        for r in due:
+            _reminders.remove(r)
+        _save()
+    fired = []
+    for task, _ in due:
+        if _HAS_PLYER:
+            try:
+                notification.notify(title="Guts Reminder", message=task, timeout=10)
+            except Exception:
+                pass
+        fired.append(task)
+    return fired
+
+
+def list_reminders() -> list[dict]:
+    now = time.time()
+    with _lock:
+        items = sorted(_reminders, key=lambda r: r[1])
+    return [{"task": t, "in": _human(max(0, int(w - now)))} for t, w in items]
+
+
+def cancel_all() -> str:
+    with _lock:
+        n = len(_reminders)
+        _reminders.clear()
+        _save()
+    return f"Cancelled {n} reminder" + ("s" if n != 1 else "") + ", sir." if n else "There were no reminders, sir."
